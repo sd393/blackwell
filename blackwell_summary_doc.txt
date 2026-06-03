@@ -1,0 +1,110 @@
+﻿Idea
+50-character pitch: The AI Store Manager
+Response to what are you building[a]: We’re building an agent that manages e-commerce stores. The biggest barrier for people trying to start their own stores is the web of different tools they have to navigate - storefront builders, inventory management systems, 3PL. Blackwell automates that busywork so owners can focus on growing their brand. In two weeks, we’ve closed 3 clients at $1k each with another 8 brands in the pipeline.  
+Why GEO: This is the first thing customers want. Also, GEO gives us access to product data, which is a prerequisite for analytics and inventory management.
+How to go from GEO -> store manager: 
+* Our customers currently run analytics, manage inventory with hand-made Excel models, and antiquated tools like Power BI
+* AI is running entire companies; it can manage inventory better than Excel models
+* Self-improving models - each data point compounds into specialized models for inventory management
+Why now?
+Models are finally good enough to automate the boring operations of DTC brands
+For GEO specifically - Agentic commerce has taken off in the last 6 months - huge window of opportunity
+* Various fragmented protocols
+* 4,700% YoY growth and 58% of people shopping with AI
+* From our conversations, we know that e-commerce businesses are struggling to keep up
+What made you pivot from Giftly / How’d you get this new idea
+We took your feedback and went back to talk to brands. They wanted a tool that could automate their operations. Some specific wedges that came up were GEO and building out storefronts. 
+Why don’t brands just use Profound?
+Brands operate on very low margins so they want an all-in-one solution. They don’t care about the perfect GEO service, they want something that’s easy to use and works with their existing software. 
+How do you get brands to trust inventory prediction? How do you make the error low?
+AI is better than hand-made Excel models and antiquated tools like Power BI.
+We make the error low with agents that learn from experience - each data point improves how it performs on the next
+Which verticals?
+Will commit based on traction from pilot runs
+Concrete examples of what we automate
+* Visibility
+   * SEO/GEO audits
+   * Off-site analysis of reviews
+   * Drafting blogs and promotional content
+* Customer services
+   * Email campaigns, retention messages (integrate with Klaviyo)
+   * Customer service (integrate with Zendesk)
+* Storefront
+   * Customizing themes
+   * Adding SKUs
+   * Handling checkout
+   * A/B testing
+* Analytics
+   * AOV
+   * CAC, LTV
+   * Conversion rate
+   * Traffic
+   * Cart abandonment rate
+* Inventory
+   * Up-to-date inventory tracking
+   * Reorder requests
+      * Take into account MOQ
+      * Integrate with existing models and inventory planning software
+      * Forecasting advice (for smaller brands)
+Specific Integrations: EDI (old rigid format that big suppliers use, we would build web automations), whatsapp, spreadsheets, supplier portals, etc. ; 3PL software (ShipBob, ShipMonk, Flexport) ; order-tracking (AfterShip, Malomo) ; Returns (Loop, Happy Returns) ; 
+Operational Complexity
+The fact that connecting all these integrations is hard and unglamorous is sort of the point - if it was easy Shopify would’ve done it already.
+We’re betting that each integration makes the next one easier through shared web automations, reusable webhooks / auth flows, etc. 
+Another idea: cost of software going to zero
+Traction
+Progress: x paying customers. Pilots with 8, all through cold outreach. 
+* Want GEO visibility services
+* “Inventory management is most beneficial”
+List of companies
+* Public Goods
+* G&M Liquor and Smoke Shop
+* Justin's
+* Husqvarna
+* Good Molecules
+* Beautylish
+* Lundhags
+* Chariot Energy
+Are the pilots expanding into ongoing contracts, or are they one-time, and what’s the ACV (Annual Contract Value)
+The pilots are one-time $1000 fees with the option to expand into a monthly-priced contract
+The contract value varies based on the size of the company
+How much would you accomplish by Demo Day?
+6 figure revenue; What is our ACV per brand? How many brands do we plan to have?
+What's our cost per customer, and how is it calculated?
+Moat
+Why not Shopify? 
+We’re taking two contrarian bets: 
+One, Shopify's VP of Product is positioning their AI assistant as a mentor that hands business owners high-level strategic advice instead of doing menial work. We are betting the opposite - business owners want to be making the strategic decisions themselves, but need AI to automate menial, mundane tasks. 
+Two, we're automating the grunt work Shopify doesn’t dare to touch. Just yesterday, we talked to an outdoor clothing brand that can’t migrate to Shopify because its standard order-management connector doesn’t work, costing them thousands in developer time. This is true across the stack - shipping runs on decades-old EDI software, 3PL, customer service, analytics. We do the manual work of building web automations to bridge all of these. This is something only a startup is willing to build. 
+More info
+* Doesn’t have context
+   * doesn’t know when stock changes
+   * Can’t articulate your brand well - one person asked it to write a blog, wrote a very similar blog for a competitors too
+   * can’t handle customer service
+   * Lives in Shopify, breaks when it leaves (https://www.letstalkshop.com/blog/shopify-sidekick-limitations-and-what-it-cannot-do)
+* Autonomous / heartbeat
+Kavneer ideas
+* ‘Unprofitable for shopify’
+* Show automations and then we do the for you
+Lundhags example
+* Cms = sanity, oms = omnium 
+How to compete with Anthropic/OpenAI?
+* Proprietary commerce data aggregated by working with a network of brands that Anthropic/OpenAI isn’t prioritizing over model capabilities
+* Easier to use - most people we work with don’t know what an API is
+* Building an e-commerce platform is a second business for them
+Funding
+ACV and unit economics
+Where is the money going?
+AI inference costs and server/database costs are around $100 a month for our existing customers
+This scales with company size
+How much money could you make?
+We don't price like a SaaS tool, we price like Shopify. Their $40/month is a wedge — three-quarters of their revenue is a roughly 2–3% take rate on the $350 billion of GMV flowing through them; they make money when merchants make money. We do the same: a small base to be the brand's AI store manager, plus a cut of the revenue we drive through AI visibility and optimization. ACV starts around $12–18K and compounds as the brand grows — so our revenue rides both new logos and our existing brands getting bigger.
+Tech Stack
+Automations - Playwright MCP, custom harnesses that allow users to show their workflow once and automate the rest
+GEO/SEO - Robots.txt/llms.txt ; Schemas and PDPs ; Automated web searches (curl, web tools) ; Wikipedia + Wikidata, Google Merchant Center, Google Knowledge Panel
+Texting the agent - Linq
+How the agent interfaces with the websites - https://claude.ai/share/788f10a4-fc40-49ab-baf4-7df2aadf6de4
+Team
+
+
+
+
