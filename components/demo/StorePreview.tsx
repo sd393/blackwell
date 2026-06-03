@@ -81,8 +81,8 @@ export function StorePreview({ snapshot }: { snapshot: StateSnapshot | null }) {
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#F1EFE8] text-2xl">🏪</div>
             <h3 className="text-base font-semibold text-[#1B1A17]">Your store isn&rsquo;t set up yet</h3>
             <p className="mt-1.5 max-w-xs text-sm text-[#8B887F]">
-              Switch to the <span className="font-medium text-[#1B1A17]">Agent</span> tab and ask Blackwell to
-              &ldquo;set up my store&rdquo; — it&rsquo;ll appear here.
+              Open the <span className="font-medium text-[#1B1A17]">SMS</span> tab and ask your manager to
+              {' "set up my store" '}and it&rsquo;ll appear here.
             </p>
             {/* Ghost shelves so it reads as an empty store, not a blank page. */}
             <div className="mt-10 grid w-full max-w-2xl grid-cols-3 gap-5 opacity-50">

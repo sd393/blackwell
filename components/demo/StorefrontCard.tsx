@@ -36,7 +36,7 @@ export function StorefrontCard({ snapshot }: { snapshot: StateSnapshot | null })
       </div>
 
       <p className="mt-2 text-xs text-[#8B887F]">
-        {optimized ? "schema · llms.txt · sitemap ready" : built ? "Published — not yet AI-optimized" : "Not published yet"}
+        {optimized ? "schema · llms.txt · sitemap ready" : built ? "Published, not yet AI-optimized" : "Not published yet"}
       </p>
     </section>
   )

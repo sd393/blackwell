@@ -42,6 +42,8 @@ export interface StorefrontArtifacts {
 export interface StorefrontState {
   built: boolean
   optimized: boolean
+  /** True after the owner attaches product photos, while the agent waits for a confirm. */
+  pendingSetup?: boolean
   artifacts: StorefrontArtifacts
 }
 
@@ -60,10 +62,14 @@ export interface AuditDimension {
   weight: number
   earned: number
   finding: string
+  /** Plain-English "what it measures", shown in the scorecard. */
+  measures: string
 }
 
 export interface AuditResult {
   score: number // 0-100
+  /** Letter grade derived from the score (A+ … F), like the client audit decks. */
+  grade: string
   dimensions: AuditDimension[]
   summary: string
 }

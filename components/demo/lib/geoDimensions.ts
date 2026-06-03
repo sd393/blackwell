@@ -1,28 +1,52 @@
-// The canonical list of GEO / AI-visibility audit dimensions. This is the single
-// source of truth shared by BOTH sides of the demo:
-//   • Blackwell's audit engine (geo.ts) computes a real `earned` score per
-//     dimension and animates it from ~27 → ~88 as it executes fixes.
-//   • Shopify's Sidekick (components/shopify/lib/sidekick.ts) diagnoses the exact
-//     same gaps but hands every fix back to the merchant.
-// Keeping names + weights here means the two sides line up 1:1 by construction —
-// change a dimension once and both the autopilot and the copilot stay in sync.
+// The canonical AI-visibility dimensions — the single source of truth for the
+// audit. These mirror the five dimensions in Blackwell's real client audits
+// (e.g. the Public Goods deck): how AI engines discover, quote, recommend,
+// transact with, and judge the reputation of a brand. The audit engine (geo.ts)
+// computes a real `earned` score per dimension from the actual store state, and
+// the demo shows the composite move from ~F → ~A- as the agent applies fixes.
 
 export interface GeoDimensionMeta {
   id: string
   name: string
   weight: number
+  /** Plain-English "what it measures", shown in the scorecard. */
+  measures: string
 }
 
 export const GEO_DIMENSIONS: readonly GeoDimensionMeta[] = [
-  { id: "structured-data", name: "Structured data", weight: 25 },
-  { id: "llms-txt", name: "llms.txt", weight: 20 },
-  { id: "semantic-copy", name: "Semantic product copy", weight: 20 },
-  { id: "price-availability", name: "Price + availability", weight: 15 },
-  { id: "crawlability", name: "Crawlability", weight: 10 },
-  { id: "titles-alt", name: "Titles + alt text", weight: 10 },
+  {
+    id: "discoverability",
+    name: "Discoverability",
+    weight: 20,
+    measures: "Entity presence, agent discovery files (llms.txt), crawler access",
+  },
+  {
+    id: "quotability",
+    name: "Quotability",
+    weight: 25,
+    measures: "Schema depth, structured product facts, machine-readable accuracy",
+  },
+  {
+    id: "recommendability",
+    name: "Recommendability",
+    weight: 20,
+    measures: "Inclusion in AI category answers, credentials, entity-rich copy",
+  },
+  {
+    id: "transactability",
+    name: "Transactability",
+    weight: 20,
+    measures: "Agent-readable pricing & availability, structured offers",
+  },
+  {
+    id: "reputation",
+    name: "Reputation",
+    weight: 15,
+    measures: "Sentiment in AI training corpus, reviews, aggregator presence",
+  },
 ]
 
-/** Look up a dimension's canonical name + weight by id (throws if unknown). */
+/** Look up a dimension's canonical metadata by id (throws if unknown). */
 export function geoDim(id: string): GeoDimensionMeta {
   const d = GEO_DIMENSIONS.find((x) => x.id === id)
   if (!d) throw new Error(`Unknown GEO dimension: ${id}`)

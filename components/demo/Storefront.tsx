@@ -8,7 +8,7 @@ import type { Product, StoreState } from "./lib/types"
 
 function altFor(p: Product, optimized: boolean): string {
   return optimized
-    ? `A bag of ${p.name} coffee from Wren Coffee Co. — ${effectiveDescription(p).split(".")[0].toLowerCase()}.`
+    ? `A bag of ${p.name} coffee from Wren Coffee Co., ${effectiveDescription(p).split(".")[0].toLowerCase()}.`
     : p.name
 }
 

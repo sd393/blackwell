@@ -1,38 +1,40 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { ArrowUp, MessageSquareText } from "lucide-react"
+import { ArrowUp, MessageSquareText, Paperclip, X } from "lucide-react"
 import { Markdown } from "./Markdown"
+import { PhotoPicker } from "./PhotoPicker"
 
 export interface ChatBubble {
   id: string
   role: "user" | "assistant"
   content: string
+  /** Object URLs of any attached product photos. */
+  images?: string[]
   /** When true, the assistant text reveals with a typewriter effect. */
   animate?: boolean
 }
 
-// Persists across ChatPanel remounts (e.g. switching Store↔Agent tabs) so each
-// message only ever types out once — switching back shows the full text.
+// Persists across ChatPanel remounts (e.g. switching tabs) so each message only
+// ever types out once; switching back shows the full text.
 const typedMessageIds = new Set<string>()
 
 /** Reveals text character-by-character — a lightweight stand-in for streaming. */
 function TypewriterText({ id, text }: { id: string; text: string }) {
   const [shown, setShown] = useState(() => (typedMessageIds.has(id) ? text : ""))
   useEffect(() => {
-    // Already fully typed once (e.g. after a tab switch) → show it instantly.
     if (typedMessageIds.has(id)) {
       setShown(text)
       return
     }
     setShown("")
     let i = 0
-    const step = Math.max(1, Math.round(text.length / 90)) // ~90 frames total
+    const step = Math.max(1, Math.round(text.length / 90))
     const timer = setInterval(() => {
       i += step
       if (i >= text.length) {
         setShown(text)
-        typedMessageIds.add(id) // mark done only on completion (StrictMode-safe)
+        typedMessageIds.add(id)
         clearInterval(timer)
       } else {
         setShown(text.slice(0, i))
@@ -40,17 +42,26 @@ function TypewriterText({ id, text }: { id: string; text: string }) {
     }, 16)
     return () => clearInterval(timer)
   }, [id, text])
-  // Reveal as plain text while typing, then snap to formatted markdown once done
-  // (avoids rendering half-formed links/bold mid-stream).
   return shown === text ? <Markdown text={text} /> : <>{shown}</>
 }
 
 const SUGGESTIONS = [
-  "Set up my store for Wren Coffee Co.",
-  "Modify the product schema and metafields so LLMs cite my products more reliably",
-  "We restocked dark roast — 100 units.",
-  "Anything running low?",
+  "Set up my store and enrich all my products",
+  "Restock anything that's low",
+  "Run an AI-visibility audit",
+  "Do all of it",
 ]
+
+function Thumbs({ images }: { images: string[] }) {
+  return (
+    <div className="mb-1.5 grid grid-cols-3 gap-1">
+      {images.map((src, i) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={i} src={src} alt="Attached product photo" className="aspect-square w-full rounded-lg object-cover" />
+      ))}
+    </div>
+  )
+}
 
 export function ChatPanel({
   messages,
@@ -59,9 +70,11 @@ export function ChatPanel({
 }: {
   messages: ChatBubble[]
   busy: boolean
-  onSend: (text: string) => void
+  onSend: (text: string, images?: string[]) => void
 }) {
   const [input, setInput] = useState("")
+  const [pending, setPending] = useState<string[]>([])
+  const [pickerOpen, setPickerOpen] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -69,15 +82,16 @@ export function ChatPanel({
   }, [messages, busy])
 
   const submit = () => {
-    if (!input.trim() || busy) return
-    onSend(input)
+    if ((!input.trim() && pending.length === 0) || busy) return
+    onSend(input.trim(), pending.length ? pending : undefined)
     setInput("")
+    setPending([])
   }
 
   const showSuggestions = messages.length <= 1
 
   return (
-    <div className="flex h-[calc(100vh-7.5rem)] flex-col rounded-2xl bg-[#F4F3EF] p-4">
+    <div className="relative flex h-[calc(100vh-7.5rem)] flex-col overflow-hidden rounded-2xl bg-[#F4F3EF] p-4">
       <div className="flex items-center gap-1.5 px-1 pb-3 text-xs font-medium text-[#8B887F]">
         <MessageSquareText className="h-3.5 w-3.5" />
         Text thread
@@ -88,20 +102,23 @@ export function ChatPanel({
           <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
             <div
               className={
-                m.role === "user"
+                (m.role === "user"
                   ? "max-w-[82%] rounded-2xl rounded-br-md bg-[#DDE4F5] px-3.5 py-2.5 text-sm leading-relaxed text-[#33415E]"
-                  : "max-w-[88%] rounded-2xl rounded-bl-md border border-[#ECEAE3] bg-white px-3.5 py-2.5 text-sm leading-relaxed text-[#26251F]"
+                  : "max-w-[88%] rounded-2xl rounded-bl-md border border-[#ECEAE3] bg-white px-3.5 py-2.5 text-sm leading-relaxed text-[#26251F]") +
+                " whitespace-pre-wrap"
               }
             >
-              {m.role === "assistant" ? (
-                m.animate ? (
-                  <TypewriterText id={m.id} text={m.content} />
+              {m.images && m.images.length > 0 && <Thumbs images={m.images} />}
+              {m.content &&
+                (m.role === "assistant" ? (
+                  m.animate ? (
+                    <TypewriterText id={m.id} text={m.content} />
+                  ) : (
+                    <Markdown text={m.content} />
+                  )
                 ) : (
-                  <Markdown text={m.content} />
-                )
-              ) : (
-                m.content
-              )}
+                  m.content
+                ))}
             </div>
           </div>
         ))}
@@ -131,7 +148,32 @@ export function ChatPanel({
       </div>
 
       <div className="pt-3">
-        <div className="flex items-end gap-2 rounded-xl border border-[#E7E4DC] bg-white px-3 py-2 focus-within:border-[#C9D3EC] focus-within:ring-2 focus-within:ring-[#DDE4F5]">
+        {pending.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-2 px-1">
+            {pending.map((src, i) => (
+              <div key={i} className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt="Attached product photo" className="h-14 w-14 rounded-lg object-cover" />
+                <button
+                  onClick={() => setPending((p) => p.filter((_, j) => j !== i))}
+                  aria-label="Remove photo"
+                  className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#1B1A17] text-white"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="flex items-end gap-1.5 rounded-xl border border-[#E7E4DC] bg-white px-2 py-2 focus-within:border-[#C9D3EC] focus-within:ring-2 focus-within:ring-[#DDE4F5]">
+          <button
+            onClick={() => setPickerOpen(true)}
+            disabled={busy}
+            aria-label="Attach product photos"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#8B887F] transition-colors hover:bg-[#F4F3EF] hover:text-[#1B1A17] disabled:opacity-40"
+          >
+            <Paperclip className="h-[18px] w-[18px]" />
+          </button>
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -147,7 +189,7 @@ export function ChatPanel({
           />
           <button
             onClick={submit}
-            disabled={!input.trim() || busy}
+            disabled={(!input.trim() && pending.length === 0) || busy}
             aria-label="Send"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1B1A17] text-white transition-opacity hover:opacity-90 disabled:opacity-30"
           >
@@ -155,6 +197,10 @@ export function ChatPanel({
           </button>
         </div>
       </div>
+
+      {pickerOpen && (
+        <PhotoPicker onAdd={(urls) => setPending((p) => [...p, ...urls])} onClose={() => setPickerOpen(false)} />
+      )}
     </div>
   )
 }

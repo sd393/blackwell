@@ -27,89 +27,88 @@ function round(n: number): number {
   return Math.round(n)
 }
 
-function dimStructuredData(s: StoreState): AuditDimension {
-  const ok = s.storefront.optimized
-  // A bare storefront still uses semantic HTML5 (<article>, headings), which is
-  // a weak form of structure — real, but far short of explicit JSON-LD.
-  return {
-    name: geoDim("structured-data").name,
-    weight: geoDim("structured-data").weight,
-    earned: ok ? 25 : 4,
-    finding: ok
-      ? "Valid Product + Organization JSON-LD is embedded on every storefront page."
-      : "Semantic HTML is present, but there's no JSON-LD — AI systems can't reliably parse products, prices, or the brand entity.",
-  }
+/** Letter grade from a 0-100 score — same bands as the Blackwell audit decks. */
+export function gradeFor(score: number): string {
+  if (score >= 93) return "A"
+  if (score >= 90) return "A-"
+  if (score >= 87) return "B+"
+  if (score >= 83) return "B"
+  if (score >= 80) return "B-"
+  if (score >= 73) return "C+"
+  if (score >= 67) return "C"
+  if (score >= 60) return "C-"
+  if (score >= 50) return "D"
+  return "F"
 }
 
-function dimLlmsTxt(s: StoreState): AuditDimension {
-  const has = !!s.storefront.artifacts.llmsTxt
-  return {
-    name: geoDim("llms-txt").name,
-    weight: geoDim("llms-txt").weight,
-    earned: has ? 14 : 0,
-    finding: has
-      ? "Well-formed llms.txt describes the brand and key products. Headroom: add shipping, returns, and an FAQ for richer grounding."
-      : "No llms.txt — crawlers have no concise, authoritative summary of what the store is and what matters on it.",
-  }
-}
+// Each dimension's earned score is computed from REAL state signals (built flag,
+// published artifacts, product metafields, copy richness) — never hardcoded — so
+// a re-audit after optimize_geo rises for genuine, verifiable reasons.
 
-function dimSemanticCopy(s: StoreState): AuditDimension {
-  const avg = s.products.reduce((sum, p) => sum + richness(effectiveDescription(p)), 0) / s.products.length
-  // Cap below the weight: templated enrichment is strong but not hand-written
-  // editorial, so it tops out with honest headroom remaining.
-  const earned = Math.min(round(20 * avg), 15)
-  const optimized = s.storefront.optimized
-  return {
-    name: geoDim("semantic-copy").name,
-    weight: geoDim("semantic-copy").weight,
-    earned,
-    finding: optimized
-      ? "Descriptions now carry origin, roast level, and tasting notes that answer real buyer questions. Headroom: add brew ratios and food pairings."
-      : "Descriptions are a single thin line each — missing origin, roast level, and tasting notes that buyers (and assistants) ask about.",
-  }
-}
-
-function dimPriceAvailability(s: StoreState): AuditDimension {
-  const ok = s.storefront.optimized // price + availability live in the JSON-LD offer
-  return {
-    name: geoDim("price-availability").name,
-    weight: geoDim("price-availability").weight,
-    earned: ok ? 15 : 0,
-    finding: ok
-      ? "Price and in-stock status are machine-readable in each Product's Offer schema."
-      : "Price and stock are shown to humans but aren't exposed in machine-readable schema.",
-  }
-}
-
-function dimCrawlability(s: StoreState): AuditDimension {
-  const reachable = s.storefront.built // server-rendered, no JS-gating
+function dimDiscoverability(s: StoreState): AuditDimension {
+  const meta = geoDim("discoverability")
+  const built = s.storefront.built
+  const hasLlms = !!s.storefront.artifacts.llmsTxt
   const hasSitemap = !!s.storefront.artifacts.sitemapXml
-  const robots = s.storefront.artifacts.robotsTxt ?? ""
-  const aiRobots = /GPTBot|ClaudeBot|PerplexityBot|Google-Extended/i.test(robots)
-  const earned = (reachable ? 6 : 0) + (hasSitemap ? 2 : 0) + (aiRobots ? 2 : 0)
-  const optimized = s.storefront.optimized
+  const aiRobots = /GPTBot|ClaudeBot|PerplexityBot|Google-Extended/i.test(s.storefront.artifacts.robotsTxt ?? "")
+  const earned = (built ? 7 : 0) + (hasLlms ? 5 : 0) + (hasSitemap ? 4 : 0) + (aiRobots ? 4 : 0)
   return {
-    name: geoDim("crawlability").name,
-    weight: geoDim("crawlability").weight,
-    earned,
-    finding: optimized
-      ? "sitemap.xml is published and robots.txt explicitly allows GPTBot, ClaudeBot, PerplexityBot, and Google-Extended."
-      : reachable
-        ? "Storefront is reachable and server-rendered, but there's no sitemap.xml and robots.txt doesn't address AI crawlers."
-        : "No storefront is published yet.",
+    name: meta.name, weight: meta.weight, measures: meta.measures, earned,
+    finding: s.storefront.optimized
+      ? "llms.txt, sitemap.xml, and an AI-friendly robots.txt are live. GPTBot, ClaudeBot, and PerplexityBot are explicitly welcomed and handed a map of the store."
+      : "The storefront is reachable, but there's no llms.txt, no sitemap, and robots.txt doesn't address AI crawlers, so assistants have to guess what this store even is.",
   }
 }
 
-function dimTitlesAlt(s: StoreState): AuditDimension {
-  const titlesClear = 6 // product names are clear, human-readable titles
-  const alt = s.storefront.optimized ? 3 : 2 // descriptive vs. name-only alt text
+function dimQuotability(s: StoreState): AuditDimension {
+  const meta = geoDim("quotability")
+  const optimized = s.storefront.optimized
+  const metaFielded = s.products.some((p) => (p.metafields?.length ?? 0) > 0)
+  const avgRich = s.products.reduce((sum, p) => sum + richness(effectiveDescription(p)), 0) / Math.max(1, s.products.length)
+  const earned = Math.min(round(7 * avgRich) + (optimized ? 10 : 0) + (metaFielded ? 7 : 0), meta.weight)
   return {
-    name: geoDim("titles-alt").name,
-    weight: geoDim("titles-alt").weight,
-    earned: titlesClear + alt, // bare 8 → optimized 9 (honest headroom on one image)
-    finding: s.storefront.optimized
-      ? "Descriptive image alt text added alongside clear product titles. Headroom: a couple of images could be more specific."
-      : "Product titles are clear, but image alt text is just the product name, not descriptive.",
+    name: meta.name, weight: meta.weight, measures: meta.measures, earned,
+    finding: optimized
+      ? "Product + Organization JSON-LD is embedded, and structured metafields (origin, roast, process, tasting notes) make every product fact machine-readable and quotable."
+      : "No JSON-LD and no metafields, so prices, origin, and roast aren't machine-readable and an assistant can't quote a single specific fact about a product.",
+  }
+}
+
+function dimRecommendability(s: StoreState): AuditDimension {
+  const meta = geoDim("recommendability")
+  const optimized = s.storefront.optimized
+  const metaFielded = s.products.some((p) => (p.metafields?.length ?? 0) > 0)
+  const earned = (s.storefront.built ? 4 : 0) + (optimized ? 11 : 0) + (metaFielded ? 3 : 0)
+  return {
+    name: meta.name, weight: meta.weight, measures: meta.measures, earned,
+    finding: optimized
+      ? "Entity-dense copy and structured attributes give assistants concrete reasons to surface these coffees in category answers. Headroom: third-party credentials and listicle presence."
+      : "Nothing here for an assistant to cite when someone asks for the best single-origin coffee. No attributes, no credentials, so the brand never makes the shortlist.",
+  }
+}
+
+function dimTransactability(s: StoreState): AuditDimension {
+  const meta = geoDim("transactability")
+  const optimized = s.storefront.optimized
+  const metaFielded = s.products.some((p) => (p.metafields?.length ?? 0) > 0)
+  const earned = (s.storefront.built ? 5 : 0) + (optimized ? 11 : 0) + (metaFielded ? 3 : 0)
+  return {
+    name: meta.name, weight: meta.weight, measures: meta.measures, earned,
+    finding: optimized
+      ? "Each product exposes price and in-stock status inside a structured Offer, so a shopping agent can read availability and pricing without rendering the page."
+      : "Price and stock are only shown to humans, so a shopping agent can't read what's in stock or what it costs. The store is invisible to agentic checkout.",
+  }
+}
+
+function dimReputation(s: StoreState): AuditDimension {
+  const meta = geoDim("reputation")
+  const optimized = s.storefront.optimized
+  const earned = (s.storefront.built ? 5 : 0) + (optimized ? 4 : 0)
+  return {
+    name: meta.name, weight: meta.weight, measures: meta.measures, earned,
+    finding: optimized
+      ? "A consistent brand entity (Organization schema + llms.txt) gives assistants something to anchor to. The biggest lever now is review and aggregator work, which is ongoing rather than a one-time fix."
+      : "No structured reviews, ratings, or aggregator presence for AI to weigh, so the brand has almost no reputation signal an assistant can read.",
   }
 }
 
@@ -118,52 +117,50 @@ export function auditVisibility(s: StoreState = getState()): AuditResult {
     const dimensions: AuditDimension[] = GEO_DIMENSIONS.map((d) => ({
       name: d.name,
       weight: d.weight,
+      measures: d.measures,
       earned: 0,
-      finding: "No storefront published yet — build the store first.",
+      finding: "No storefront published yet. Build the store first.",
     }))
-    return { score: 0, dimensions, summary: "No storefront is live yet, so there's nothing for AI systems to read." }
+    return { score: 0, grade: gradeFor(0), dimensions, summary: "No storefront is live yet, so there's nothing for AI systems to read." }
   }
 
   const dimensions = [
-    dimStructuredData(s),
-    dimLlmsTxt(s),
-    dimSemanticCopy(s),
-    dimPriceAvailability(s),
-    dimCrawlability(s),
-    dimTitlesAlt(s),
+    dimDiscoverability(s),
+    dimQuotability(s),
+    dimRecommendability(s),
+    dimTransactability(s),
+    dimReputation(s),
   ]
   const score = dimensions.reduce((sum, d) => sum + d.earned, 0)
   const summary = s.storefront.optimized
-    ? "Your store is AI-ready: structured, machine-readable, and built for assistants to understand. Real-world visibility follows as crawlers re-index this."
-    : "Your store reads like a normal web page to humans, but AI systems are mostly guessing — the machine-readable layer is missing."
-  return { score, dimensions, summary }
+    ? "AI-ready: discoverable, quotable, and agent-transactable. Reputation is the remaining lever, and it compounds as crawlers re-index the new structured layer."
+    : "The store reads like a normal web page to humans, but AI engines are mostly guessing. The machine-readable layer that drives discovery, quoting, and agentic checkout is missing."
+  return { score, grade: gradeFor(score), dimensions, summary }
 }
 
 // ── optimize_geo: write the real artifacts, then re-audit ────────────────────
 
-// Exported so Shopify's Sidekick can DRAFT this exact copy for the merchant to
-// review and paste — the same words Blackwell deploys autonomously. Same store,
-// same improvement; one side does it, the other hands you the homework.
+// Rich, entity-dense product copy Blackwell writes during optimize_geo — the same
+// words shown in the static demo's before → after. Keyed by product id.
 export const ENRICHED_COPY: Record<string, string> = {
   "dark-roast":
     "A bold, full-bodied dark roast roasted to a deep second crack for low acidity and a heavy body. Expect notes of dark chocolate, toasted walnut, and a lingering molasses sweetness. Sourced from washed-process beans and roasted to order in small batches. Brews beautifully as a French press or stovetop espresso at a 1:15 ratio.",
   "house-blend":
     "Our everyday House Blend balances a washed Latin American base with a touch of natural-process African coffee for brightness. Medium roast with notes of milk chocolate, roasted almond, and red apple, and a smooth, rounded body. A versatile crowd-pleaser for drip, pour-over, or batch brew at a 1:16 ratio.",
   espresso:
-    "A medium-dark Espresso Blend engineered for the bar: dense crema, syrupy body, and sweetness that cuts through milk. Tasting notes of caramel, cocoa, and dried cherry with a clean finish. Dialed for a 1:2 ratio in 25–30 seconds. Equally at home as a moka-pot brew.",
+    "A medium-dark Espresso Blend engineered for the bar: dense crema, syrupy body, and sweetness that cuts through milk. Tasting notes of caramel, cocoa, and dried cherry with a clean finish. Dialed for a 1:2 ratio in 25-30 seconds. Equally at home as a moka-pot brew.",
   yirgacheffe:
-    "A single-origin Ethiopia Yirgacheffe grown at 1,900–2,200m and washed-processed for clarity. Bright, tea-like, and floral with notes of jasmine, bergamot, and Meyer lemon over a delicate body. Light roast to preserve its origin character. Best as a pour-over at a 1:16 ratio just off the boil.",
+    "A single-origin Ethiopia Yirgacheffe grown at 1,900-2,200m and washed-processed for clarity. Bright, tea-like, and floral with notes of jasmine, bergamot, and Meyer lemon over a delicate body. Light roast to preserve its origin character. Best as a pour-over at a 1:16 ratio just off the boil.",
   huila:
-    "A single-origin Colombia Huila from smallholder farms at 1,600–1,800m, fully washed and sun-dried. Sweet and balanced with notes of caramel, red apple, and toffee, medium body, and a gentle citrus acidity. Medium roast. Forgiving across pour-over, drip, and espresso at a 1:16 ratio.",
+    "A single-origin Colombia Huila from smallholder farms at 1,600-1,800m, fully washed and sun-dried. Sweet and balanced with notes of caramel, red apple, and toffee, medium body, and a gentle citrus acidity. Medium roast. Forgiving across pour-over, drip, and espresso at a 1:16 ratio.",
   decaf:
-    "A Swiss Water Process decaf that keeps the cup honest — 99.9% caffeine-free with no chemical solvents. A washed Latin American coffee, medium roast, with notes of cocoa, brown sugar, and roasted hazelnut and a smooth, comforting body. Brews cleanly as drip or pour-over at a 1:16 ratio.",
+    "A Swiss Water Process decaf that keeps the cup honest, 99.9% caffeine-free with no chemical solvents. A washed Latin American coffee, medium roast, with notes of cocoa, brown sugar, and roasted hazelnut and a smooth, comforting body. Brews cleanly as drip or pour-over at a 1:16 ratio.",
 }
 
 // Structured product facts written into metafields by optimize_geo. These are the
 // entity-dense attributes an LLM cites when recommending a coffee ("a washed
-// Ethiopian grown at 1,900–2,200m with jasmine and bergamot notes"). Exported so
-// Shopify's Sidekick can DRAFT the same values for manual paste — the contrast is
-// that Blackwell writes them straight into the product schema, Sidekick can't.
+// Ethiopian grown at 1,900-2,200m with jasmine and bergamot notes"), written
+// straight into the product schema.
 export const PRODUCT_METAFIELDS: Record<string, ProductMetafield[]> = {
   "dark-roast": [
     { key: "origin", label: "Origin", value: "Latin America (blend)" },
@@ -185,12 +182,12 @@ export const PRODUCT_METAFIELDS: Record<string, ProductMetafield[]> = {
     { key: "process", label: "Process", value: "Washed" },
     { key: "roast_level", label: "Roast level", value: "Medium-dark" },
     { key: "tasting_notes", label: "Tasting notes", value: "Caramel, cocoa, dried cherry" },
-    { key: "recommended_brew", label: "Recommended brew", value: "Espresso, 1:2 in 25–30s" },
+    { key: "recommended_brew", label: "Recommended brew", value: "Espresso, 1:2 in 25-30s" },
   ],
   yirgacheffe: [
     { key: "origin", label: "Origin", value: "Ethiopia" },
     { key: "region", label: "Region", value: "Yirgacheffe" },
-    { key: "altitude", label: "Altitude", value: "1,900–2,200m" },
+    { key: "altitude", label: "Altitude", value: "1,900-2,200m" },
     { key: "process", label: "Process", value: "Washed" },
     { key: "roast_level", label: "Roast level", value: "Light" },
     { key: "tasting_notes", label: "Tasting notes", value: "Jasmine, bergamot, Meyer lemon" },
@@ -199,7 +196,7 @@ export const PRODUCT_METAFIELDS: Record<string, ProductMetafield[]> = {
   huila: [
     { key: "origin", label: "Origin", value: "Colombia" },
     { key: "region", label: "Region", value: "Huila" },
-    { key: "altitude", label: "Altitude", value: "1,600–1,800m" },
+    { key: "altitude", label: "Altitude", value: "1,600-1,800m" },
     { key: "process", label: "Process", value: "Washed" },
     { key: "roast_level", label: "Roast level", value: "Medium" },
     { key: "tasting_notes", label: "Tasting notes", value: "Caramel, red apple, toffee" },
@@ -226,7 +223,7 @@ function genLlmsTxt(s: StoreState): string {
   lines.push("")
   for (const p of s.products) {
     const status = p.stock > 0 ? "in stock" : "out of stock"
-    lines.push(`- [${p.name}](https://${s.brand.url}/store#${p.id}) — $${p.price.toFixed(2)} (${status}). ${effectiveDescription(p)}`)
+    lines.push(`- [${p.name}](https://${s.brand.url}/store#${p.id}): $${p.price.toFixed(2)} (${status}). ${effectiveDescription(p)}`)
   }
   lines.push("")
   lines.push("## About")
@@ -252,17 +249,10 @@ function genRobotsTxt(s: StoreState): string {
   return `# AI crawlers are explicitly welcome.\n${allow}\n\nUser-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml\n`
 }
 
-export function optimizeGeo() {
-  const s = getState()
-  // GEO fixes need a live storefront to attach schema + metafields to. Ensure one
-  // exists so "modify my product schema and metafields" works even if the owner
-  // jumps straight to it — the before-audit then reflects the built-but-thin
-  // store (~27), so the dashboard animates a real 27 → 88 rather than 0 → 88.
-  s.storefront.built = true
-  // Capture the before-state audit so the dashboard can animate before → after.
-  const before = auditVisibility(s)
-  s.preOptimizeAudit = before
-
+// The pure GEO write: enrich copy, write metafields, generate the real artifacts,
+// and flip the optimized flag. Operates on whatever state you hand it — the live
+// store (via optimizeGeo) or a throwaway clone (the static demo's before → after).
+export function applyGeoOptimization(s: StoreState): void {
   // 1. Enrich product copy + write structured GEO metafields onto each product.
   for (const p of s.products) {
     p.enrichedDescription = ENRICHED_COPY[p.id] ?? p.description
@@ -272,15 +262,20 @@ export function optimizeGeo() {
   s.storefront.artifacts.llmsTxt = genLlmsTxt(s)
   s.storefront.artifacts.sitemapXml = genSitemapXml(s)
   s.storefront.artifacts.robotsTxt = genRobotsTxt(s)
-  // 3. Flip the flag that injects JSON-LD on /store and re-audit.
+  // 3. Flip the flag that injects JSON-LD on /store.
   s.storefront.optimized = true
+}
 
-  const after = auditVisibility(s)
-  s.lastAudit = after
-
+// Enrich product data: rewrite copy, write structured metafields, and publish the
+// machine-readable artifacts. Deliberately does NOT run the audit. The
+// AI-visibility audit is a separate step the owner runs last, so it scores the
+// already-enriched store. Force-builds first so it works even if called directly.
+export function optimizeGeo() {
+  const s = getState()
+  s.storefront.built = true
+  applyGeoOptimization(s)
   return {
-    before: { score: before.score },
-    after,
+    productsEnriched: s.products.length,
     artifacts: {
       llmsTxt: "/llms.txt",
       sitemap: "/sitemap.xml",

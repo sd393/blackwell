@@ -31,7 +31,7 @@ export const TOOLS: OpenAI.Chat.Completions.ChatCompletionFunctionTool[] = [
     function: {
       name: "optimize_geo",
       description:
-        "Apply AI-visibility fixes to the storefront: generate llms.txt, inject structured data (JSON-LD), enrich product descriptions, write structured product metafields (origin, roast level, process, tasting notes) and expose them in the product schema, add sitemap.xml and an AI-friendly robots.txt. Re-audits afterward. Call after get_visibility when the score is low, or when the owner asks to improve visibility or to modify their product schema / metafields so LLMs cite products.",
+        "Enrich product data: rewrite each product's description and write structured metafields (origin, roast level, process, tasting notes), inject Product + Organization JSON-LD, and publish llms.txt, sitemap.xml, and an AI-friendly robots.txt. Does NOT run the audit. Call when the owner asks to enrich product data, add product details (origin, roast, tasting notes), or improve the catalog for AI.",
       parameters: { type: "object", properties: {}, required: [] },
     },
   },
